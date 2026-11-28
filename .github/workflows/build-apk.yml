@@ -1,0 +1,38 @@
+name: Build NOVA Demo APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract project
+        run: unzip -q NOVA-source.zip -d project
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Test demo logic
+        run: cd project && node --test tests/*.test.js
+      - name: Build debug APK
+        run: cd project && gradle --no-daemon :app:assembleDebug
+      - name: Name APK
+        run: cp project/app/build/outputs/apk/debug/app-debug.apk NOVA-demo.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-demo-APK
+          path: NOVA-demo.apk
+          if-no-files-found: error
+          retention-days: 30
